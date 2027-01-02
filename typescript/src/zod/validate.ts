@@ -880,7 +880,7 @@ export function getZodSchemaAsTypeScript(schema: Record<string, z.ZodType>, opti
             return append(">");
         }
         // TypeScript rejects `Readonly<T>[]` inside T but allows `T[]`, and `readonly` makes no difference to JSON.
-        if (inElement) return appendType(type as z.ZodType);
+        if (inElement) return appendType(type as z.ZodType, TypePrecedence.Object);
         // Write the arrays and tuples out, even if they are named. `any` is left for a type that is only itself.
         const identity = getTypeIdentity(type);
         if (visited.includes(identity)) return append("any");

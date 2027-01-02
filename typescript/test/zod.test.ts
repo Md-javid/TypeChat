@@ -330,15 +330,27 @@ const badCount: Counts = { a: 1 };`]);
             const Tree: z.ZodType = z.union([z.string(), z.array(z.lazy(() => Tree).readonly())]);
             const Pair: z.ZodType = z.union([z.string(), z.tuple([z.lazy(() => Pair).nullable().readonly()])]);
             const Group: z.ZodType = z.union([z.string(), z.set(z.lazy(() => Group).readonly())]);
-            const out = lazySchemasOf({ Tree, Pair, Group });
-            assert.match(out, /type Pair = string \| \[Pair \| null\];/);
+            const Gaps: z.ZodType = z.union([z.string(), z.array(z.lazy(() => Gaps).nullable().readonly())]);
+            const Mixed: z.ZodType = z.union([z.string(), z.array(z.union([z.lazy(() => Mixed), z.number()]).readonly())]);
+            const out = lazySchemasOf({ Tree, Pair, Group, Gaps, Mixed });
+            assert.match(out, /type Gaps = string \| \(Gaps \| null\)\[\];/);
+            assert.match(out, /type Mixed = string \| \(Mixed \| number\)\[\];/);
+            assert.match(out, /type Pair = string \| \[\(Pair \| null\)\];/);
             assert.match(out, /type Group = string \| globalThis\.Set<Readonly<Group>>;/);
             assertSchemasCompile([`${out}
 const tree: Tree = [["a"], "b"];
 // @ts-expect-error
 const badTree: Tree = [[42]];
 // @ts-expect-error
-const badPair: Pair = [[42]];`]);
+const badPair: Pair = [[42]];
+const gaps: Gaps = [null, ["a", null]];
+// @ts-expect-error
+const badGaps: Gaps = null;
+const mixed: Mixed = [1, ["a", 2]];
+// @ts-expect-error
+const badMixed: Mixed = 1;`]);
+            assert.ok(Gaps.safeParse([null, ["a", null]]).success && !Gaps.safeParse(null).success);
+            assert.ok(Mixed.safeParse([1, ["a", 2]]).success && !Mixed.safeParse(1).success);
             assert.ok(!Tree.safeParse([[42]]).success);
         });
 
